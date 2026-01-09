@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pide en Línea | Pollo Cornejo</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brandBlue: '#0a2351',
+                        brandYellow: '#facc15',
+                        brandRed: '#ef4444',
+                        bgSoft: '#f3f4f6'
+                    },
+                    fontFamily: { sans: ['Segoe UI', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        .product-card { transition: all 0.3s ease; }
+        .product-card:hover { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(10, 35, 81, 0.15); }
+        .cart-badge { position: absolute; top: -5px; right: -5px; background: #ef4444; color: white; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        #cart-modal { backdrop-filter: blur(5px); }
+        
+        /* Animación de carga */
+        .loader-screen { position: fixed; inset: 0; background: #0a2351; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; transition: opacity 0.5s; }
+        
+        /* Estilos del Logo Integrado */
+        .logo-illustration {
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .logo-illustration:hover { transform: scale(1.1) rotate(2deg); }
+    </style>
+</head>
+<body class="bg-bgSoft text-gray-800 font-sans">
+
+    <div id="loader" class="loader-screen">
+        <i class='bx bxs-store-alt bx-tada text-6xl text-brandYellow mb-4'></i>
+        <h1 class="text-2xl font-bold tracking-widest uppercase">Pollo Cornejo</h1>
+        <p class="text-sm opacity-70">Preparando el menú...</p>
+    </div>
+
+    <nav class="fixed top-0 w-full bg-brandBlue text-white shadow-xl z-50 h-20">
+        <div class="max-w-6xl mx-auto px-4 h-full flex justify-between items-center relative">
+            
+            <div class="flex items-center gap-3">
+                <div class="relative z-10 -mb-2 mt-2">
+                    <img src="Logo transparente.png" 
+                         alt="Pollo Cornejo Mascota" 
+                         class="h-24 w-auto logo-illustration object-contain"
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'"> <div class="hidden h-14 w-14 bg-brandYellow rounded-full items-center justify-center text-brandBlue font-black border-4 border-white shadow-lg text-xl">PC</div>
+                </div>
+
+                <div class="leading-tight hidden sm:block pt-1">
+                    <h1 class="font-black text-2xl uppercase tracking-wide drop-shadow-md italic">Pollo Cornejo</h1>
+                    <span class="text-xs text-brandYellow font-bold tracking-widest uppercase bg-white/10 px-2 py-0.5 rounded-full">Tienda Express</span>
+                </div>
+            </div>
+
+            <button onclick="shop.toggleCart()" class="relative bg-white/10 p-3 rounded-xl hover:bg-brandYellow hover:text-brandBlue transition duration-300 group">
+                <i class='bx bxs-cart text-2xl group-hover:scale-110 block transition-transform'></i>
+                <span id="cart-count" class="cart-badge hidden animate-bounce">0</span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="mt-20 bg-gradient-to-b from-brandBlue to-blue-900 text-white pt-16 pb-20 px-4 text-center rounded-b-[4rem] shadow-md mb-8 relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-full opacity-10 bg-[url('https://www.transparenttextures.com/patterns/food.png')]"></div>
+        
+        <div class="relative z-10">
+            <h2 class="text-4xl md:text-6xl font-black mb-3 text-brandYellow drop-shadow-lg italic">¡El Sabor que te Encanta!</h2>
+            <p class="text-lg md:text-xl opacity-90 max-w-xl mx-auto font-light">Calidad, frescura y el mejor pollo directo a la puerta de tu casa.</p>
+            <button onclick="document.getElementById('product-grid').scrollIntoView({behavior: 'smooth'})" class="mt-6 bg-white text-brandBlue px-8 py-3 rounded-full font-bold shadow-lg hover:bg-brandYellow transition transform hover:-translate-y-1">
+                Ver Menú
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 pb-20 -mt-10 relative z-20">
+        
+        <div class="flex overflow-x-auto gap-3 pb-4 mb-2 hide-scroll justify-start md:justify-center px-2" id="filters-container">
+            <button onclick="shop.filter('Todos')" class="cat-btn active bg-brandBlue text-white px-6 py-3 rounded-2xl font-bold shadow-lg whitespace-nowrap border-2 border-white ring-2 ring-brandBlue/10 transition-all transform hover:scale-105">Todos</button>
+            <button onclick="shop.filter('Frescos')" class="cat-btn bg-white text-gray-600 px-6 py-3 rounded-2xl font-bold shadow-md whitespace-nowrap border-2 border-transparent hover:border-brandYellow hover:text-brandBlue transition-all">🍗 Frescos</button>
+            <button onclick="shop.filter('Marinados')" class="cat-btn bg-white text-gray-600 px-6 py-3 rounded-2xl font-bold shadow-md whitespace-nowrap border-2 border-transparent hover:border-brandYellow hover:text-brandBlue transition-all">🌶️ Marinados</button>
+            <button onclick="shop.filter('Embutidos')" class="cat-btn bg-white text-gray-600 px-6 py-3 rounded-2xl font-bold shadow-md whitespace-nowrap border-2 border-transparent hover:border-brandYellow hover:text-brandBlue transition-all">🌭 Embutidos</button>
+            <button onclick="shop.filter('Lacteos')" class="cat-btn bg-white text-gray-600 px-6 py-3 rounded-2xl font-bold shadow-md whitespace-nowrap border-2 border-transparent hover:border-brandYellow hover:text-brandBlue transition-all">🧀 Lácteos</button>
+        </div>
+
+        <div id="product-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6 pt-6">
+            </div>
+
+    </main>
+
+    <div id="cart-modal" class="fixed inset-0 bg-brandBlue/60 z-50 hidden flex justify-end transition-opacity opacity-0" style="transition: opacity 0.3s;">
+        <div class="bg-white w-full max-w-md h-full shadow-2xl flex flex-col transform translate-x-full transition-transform duration-300" id="cart-panel">
+            
+            <div class="bg-brandBlue text-white p-5 flex justify-between items-center shadow-lg">
+                <h3 class="font-black text-xl flex items-center gap-2 tracking-wide"><i class='bx bxs-shopping-bag text-brandYellow'></i> Tu Pedido</h3>
+                <button onclick="shop.toggleCart()" class="hover:text-brandYellow text-3xl transition"><i class='bx bx-x'></i></button>
+            </div>
+
+            <div id="cart-items" class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
+                <div class="h-full flex flex-col items-center justify-center text-gray-400 opacity-60">
+                    <i class='bx bx-basket text-8xl mb-4 text-gray-300'></i>
+                    <p class="font-bold">Tu canasta está vacía.</p>
+                    <p class="text-sm">¡Agrega algo delicioso!</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 shadow-[0_-10px_40px_rgba(0,0,0,0.1)] border-t rounded-t-3xl z-10">
+                
+                <div id="checkout-form" class="hidden space-y-4 mb-4 animate-fadeIn">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="h-8 w-1 bg-brandYellow rounded-full"></div>
+                        <h4 class="font-bold text-brandBlue text-lg">Datos de Envío</h4>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-500 uppercase ml-1">Teléfono</label>
+                        <input type="tel" id="cli-tel" class="w-full border-2 border-gray-200 p-3 rounded-xl bg-gray-50 focus:border-brandYellow focus:bg-white outline-none transition font-bold text-brandBlue" placeholder="Ej: 77778888" required onblur="shop.checkCustomer()">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-500 uppercase ml-1">Nombre</label>
+                        <input type="text" id="cli-nom" class="w-full border-2 border-gray-200 p-3 rounded-xl bg-gray-50 focus:border-brandYellow focus:bg-white outline-none transition" placeholder="Tu nombre" required>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-500 uppercase ml-1">Dirección</label>
+                        <textarea id="cli-dir" class="w-full border-2 border-gray-200 p-3 rounded-xl bg-gray-50 focus:border-brandYellow focus:bg-white outline-none transition resize-none" placeholder="Colonia, #Casa, Referencia..." rows="2" required></textarea>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-end mb-6 border-b border-dashed border-gray-200 pb-4">
+                    <span class="text-gray-500 font-bold text-sm">TOTAL A PAGAR</span>
+                    <span id="cart-total" class="text-4xl font-black text-brandBlue tracking-tight">$0.00</span>
+                </div>
+
+                <div class="flex gap-3">
+                    <button id="btn-continue" onclick="shop.showCheckout()" class="flex-1 bg-brandBlue text-white py-4 rounded-2xl font-bold shadow-lg shadow-blue-900/20 hover:bg-blue-900 hover:-translate-y-1 transition-all flex items-center justify-center gap-2 text-lg">
+                        <span>Pagar Ahora</span> <i class='bx bxs-chevron-right-circle text-2xl text-brandYellow'></i>
+                    </button>
+                    <button id="btn-confirm" onclick="shop.submitOrder()" class="hidden flex-1 bg-brandYellow text-brandBlue py-4 rounded-2xl font-black shadow-lg shadow-yellow-500/30 hover:bg-yellow-300 hover:-translate-y-1 transition-all flex items-center justify-center gap-2 text-lg">
+                        <i class='bx bxs-check-circle text-2xl'></i> <span>Confirmar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, collection, onSnapshot, runTransaction, doc, query, where, getDocs, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // CONFIGURACIÓN FIREBASE
+        const firebaseConfig = {
+            apiKey: "AIzaSyA05QuRRwcOpodY1EhCFukh4FCeemsVT6c",
+            authDomain: "pollosystem-78581.firebaseapp.com",
+            projectId: "pollosystem-78581",
+            storageBucket: "pollosystem-78581.firebasestorage.app",
+            messagingSenderId: "741830603704",
+            appId: "1:741830603704:web:b811b48495a599b157554d"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // --- LÓGICA DE TIENDA ---
+        const shop = {
+            products: [],
+            cart: [],
+            activeFilter: 'Todos',
+
+            init() {
+                const q = query(collection(db, "productos"));
+                onSnapshot(q, (snapshot) => {
+                    this.products = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    this.renderProducts();
+                    document.getElementById('loader').style.opacity = '0';
+                    setTimeout(()=>document.getElementById('loader').remove(), 500);
+                });
+            },
+
+            // RENDERIZADO MEJORADO CON IMAGENES
+            renderProducts() {
+                const container = document.getElementById('product-grid');
+                container.innerHTML = '';
+
+                const filtered = this.activeFilter === 'Todos' ? this.products : this.products.filter(p => p.cat === this.activeFilter);
+
+                if(filtered.length === 0) {
+                    container.innerHTML = `<div class="col-span-full flex flex-col items-center justify-center py-20 opacity-50"><i class='bx bxs-store-alt text-6xl mb-2'></i><p class="font-bold">No hay productos disponibles por ahora.</p></div>`;
+                    return;
+                }
+
+                const iconMap = { 'Frescos': '🍗', 'Marinados': '🌶️', 'Embutidos': '🌭', 'Lacteos': '🧀' };
+
+                filtered.forEach(p => {
+                    const isAvailable = p.stock > 0;
+                    
+                    // Lógica de Imagen: Si hay URL usa la imagen, si no usa icono
+                    const imageContent = p.img 
+                        ? `<img src="${p.img}" alt="${p.nombre}" class="w-full h-full object-cover group-hover:scale-110 transition duration-700">`
+                        : `<div class="w-full h-full flex items-center justify-center bg-gray-50 text-7xl text-gray-300 group-hover:scale-110 transition duration-500">${iconMap[p.cat] || '📦'}</div>`;
+
+                    const card = document.createElement('div');
+                    card.className = `bg-white rounded-3xl shadow-sm border border-gray-100 product-card relative overflow-hidden group flex flex-col ${!isAvailable ? 'opacity-60 grayscale cursor-not-allowed' : ''}`;
+                    
+                    card.innerHTML = `
+                        <div class="absolute top-3 left-3 z-10 bg-white/90 backdrop-blur text-brandBlue text-[10px] px-3 py-1 rounded-full font-black uppercase shadow-sm tracking-wide border border-gray-100 flex items-center gap-1">
+                            <span>${iconMap[p.cat] || '•'}</span> ${p.cat}
+                        </div>
+
+                        <div class="h-48 w-full overflow-hidden relative bg-gray-100">
+                            ${imageContent}
+                            ${!isAvailable ? '<div class="absolute inset-0 bg-black/60 flex items-center justify-center"><span class="text-white font-black text-xl uppercase tracking-widest border-4 border-white px-4 py-1 -rotate-12">Agotado</span></div>' : ''}
+                        </div>
+                        
+                        <div class="p-5 flex flex-col flex-1">
+                            <div class="flex-1">
+                                <h3 class="font-black text-gray-800 text-lg leading-tight mb-1 group-hover:text-brandBlue transition">${p.nombre}</h3>
+                                <p class="text-xs text-gray-400 font-medium flex items-center gap-1"><i class='bx bx-package'></i> Stock: ${p.stock}</p>
+                            </div>
+                            
+                            <div class="flex items-end justify-between mt-4 pt-4 border-t border-gray-100">
+                                <div>
+                                    <span class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Precio</span>
+                                    <div class="flex items-baseline gap-1">
+                                        <span class="text-2xl font-black text-brandBlue">$${p.precio.toFixed(2)}</span>
+                                        <span class="text-[10px] text-gray-500 font-medium">/${p.unit}</span>
+                                    </div>
+                                </div>
+                                <button onclick="window.shop.addToCart('${p.id}')" ${!isAvailable ? 'disabled' : ''} 
+                                    class="h-12 w-12 rounded-2xl flex items-center justify-center shadow-lg transition transform active:scale-90 ${isAvailable ? 'bg-brandYellow text-brandBlue hover:bg-yellow-400 hover:shadow-yellow-400/50' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}">
+                                    <i class='bx ${isAvailable ? 'bx-plus' : 'bx-block'} text-2xl font-bold'></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            },
+
+            // CARRITO
+            addToCart(id) {
+                const prod = this.products.find(p => p.id === id);
+                if(!prod || prod.stock <= 0) return Swal.fire({title:'Agotado', icon:'warning', toast:true, position:'top-end', showConfirmButton:false, timer:1500});
+
+                const item = this.cart.find(i => i.id === id);
+                if(item) {
+                    if(item.qty < prod.stock) {
+                        item.qty++;
+                        const Toast = Swal.mixin({toast: true, position: 'top-end', showConfirmButton: false, timer: 1500, timerProgressBar: false});
+                        Toast.fire({icon: 'success', title: '+1 agregado'});
+                    } else {
+                        Swal.fire('Límite alcanzado', 'No hay más stock disponible.', 'info');
+                    }
+                } else {
+                    this.cart.push({ ...prod, qty: 1 });
+                    const Toast = Swal.mixin({toast: true, position: 'top-end', showConfirmButton: false, timer: 1500, timerProgressBar: false});
+                    Toast.fire({icon: 'success', title: 'Producto agregado'});
+                }
+                this.updateCartUI();
+            },
+
+            removeFromCart(id) {
+                this.cart = this.cart.filter(i => i.id !== id);
+                this.updateCartUI();
+            },
+
+            updateQty(id, delta) {
+                const item = this.cart.find(i => i.id === id);
+                const prod = this.products.find(p => p.id === id);
+                
+                if(!item || !prod) return;
+                const newQty = item.qty + delta;
+                if(newQty > prod.stock) return Swal.fire('Stock Insuficiente', '', 'warning');
+                if(newQty > 0) item.qty = newQty; else this.removeFromCart(id);
+                this.updateCartUI();
+            },
+
+            updateCartUI() {
+                const badge = document.getElementById('cart-count');
+                const totalItems = this.cart.reduce((s, i) => s + i.qty, 0);
+                badge.innerText = totalItems;
+                badge.style.display = totalItems > 0 ? 'flex' : 'none';
+
+                const container = document.getElementById('cart-items');
+                if(this.cart.length === 0) {
+                    container.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-gray-400 opacity-60"><i class='bx bx-basket text-8xl mb-4 text-gray-300'></i><p class="font-bold">Tu canasta está vacía.</p></div>`;
+                    document.getElementById('cart-total').innerText = '$0.00';
+                    return;
+                }
+
+                container.innerHTML = this.cart.map(item => `
+                    <div class="flex items-center justify-between bg-white p-3 rounded-2xl shadow-sm border border-gray-100">
+                        <div class="flex items-center gap-3">
+                            <div class="h-12 w-12 bg-gray-100 rounded-lg overflow-hidden">
+                                ${item.img ? `<img src="${item.img}" class="w-full h-full object-cover">` : '<div class="w-full h-full flex items-center justify-center text-xs">📦</div>'}
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-gray-800 text-sm leading-tight">${item.nombre}</h4>
+                                <p class="text-brandBlue font-bold text-xs">$${item.precio.toFixed(2)}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 bg-gray-50 p-1 rounded-lg border border-gray-100">
+                            <button onclick="window.shop.updateQty('${item.id}', -1)" class="w-6 h-6 rounded bg-white text-brandRed font-bold shadow-sm hover:scale-110 transition">-</button>
+                            <span class="font-bold text-sm w-4 text-center">${item.qty}</span>
+                            <button onclick="window.shop.updateQty('${item.id}', 1)" class="w-6 h-6 rounded bg-white text-green-600 font-bold shadow-sm hover:scale-110 transition">+</button>
+                        </div>
+                    </div>
+                `).join('');
+
+                const total = this.cart.reduce((s, i) => s + (i.precio * i.qty), 0);
+                document.getElementById('cart-total').innerText = `$${total.toFixed(2)}`;
+            },
+
+            toggleCart() {
+                const modal = document.getElementById('cart-modal');
+                const panel = document.getElementById('cart-panel');
+                
+                if (modal.classList.contains('hidden')) {
+                    modal.classList.remove('hidden');
+                    setTimeout(() => {
+                        modal.classList.remove('opacity-0');
+                        panel.classList.remove('translate-x-full');
+                    }, 10);
+                } else {
+                    modal.classList.add('opacity-0');
+                    panel.classList.add('translate-x-full');
+                    setTimeout(() => modal.classList.add('hidden'), 300);
+                }
+            },
+            
+            filter(cat) {
+                this.activeFilter = cat;
+                document.querySelectorAll('.cat-btn').forEach(b => {
+                    b.classList.remove('bg-brandBlue', 'text-white', 'scale-105');
+                    b.classList.add('bg-white', 'text-gray-600');
+                    if(b.textContent.includes(cat) || (cat==='Todos' && b.textContent==='Todos')) {
+                        b.classList.remove('bg-white', 'text-gray-600');
+                        b.classList.add('bg-brandBlue', 'text-white', 'scale-105');
+                    }
+                });
+                this.renderProducts();
+            },
+
+            showCheckout() {
+                if(this.cart.length === 0) return Swal.fire('Carrito Vacío', 'Agrega productos antes de continuar', 'warning');
+                document.getElementById('cart-items').classList.add('hidden');
+                document.getElementById('checkout-form').classList.remove('hidden');
+                document.getElementById('btn-continue').classList.add('hidden');
+                document.getElementById('btn-confirm').classList.remove('hidden');
+                document.getElementById('btn-confirm').classList.add('flex');
+            },
+
+            async checkCustomer() {
+                const tel = document.getElementById('cli-tel').value.trim();
+                if(tel.length < 8) return;
+                const q = query(collection(db, "clientes"), where("tel", "==", tel));
+                const snapshot = await getDocs(q);
+                if(!snapshot.empty) {
+                    const data = snapshot.docs[0].data();
+                    document.getElementById('cli-nom').value = data.nombre;
+                    document.getElementById('cli-dir').value = data.dir || '';
+                    const Toast = Swal.mixin({toast: true, position: 'top', showConfirmButton: false, timer: 2000});
+                    Toast.fire({icon: 'info', title: '¡Hola de nuevo!'});
+                }
+            },
+
+            async submitOrder() {
+                const tel = document.getElementById('cli-tel').value;
+                const nom = document.getElementById('cli-nom').value;
+                const dir = document.getElementById('cli-dir').value;
+
+                if(!tel || !nom || !dir) return Swal.fire('Datos Incompletos', 'Por favor llena todos los campos.', 'error');
+
+                Swal.fire({title: 'Enviando Pedido...', text: 'No cierres la página', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
+
+                try {
+                    await runTransaction(db, async (transaction) => {
+                        const updates = [];
+                        for (const item of this.cart) {
+                            const prodRef = doc(db, "productos", item.id);
+                            const sfDoc = await transaction.get(prodRef);
+                            if (!sfDoc.exists()) throw "Error de producto";
+                            const newStock = sfDoc.data().stock - item.qty;
+                            if (newStock < 0) throw `Lo sentimos, ${item.nombre} se agotó.`;
+                            updates.push({ ref: prodRef, stock: newStock });
+                        }
+                        const total = this.cart.reduce((s,i) => s + (i.precio*i.qty), 0);
+                        const orderRef = doc(collection(db, "ventas"));
+                        transaction.set(orderRef, {
+                            fecha: new Date().toISOString(), cliente: nom, tel: tel, dir: dir,
+                            total: total, items: this.cart, estado: 'PENDIENTE', origen: 'WEB'
+                        });
+                        updates.forEach(u => transaction.update(u.ref, { stock: u.stock }));
+                    });
+
+                    const cliRef = doc(collection(db, "clientes"), "cli_" + tel);
+                    await setDoc(cliRef, { nombre: nom, tel: tel, dir: dir, ultima_compra: new Date().toISOString() }, { merge: true });
+
+                    this.cart = []; this.toggleCart(); this.updateCartUI();
+                    document.getElementById('checkout-form').classList.add('hidden');
+                    document.getElementById('cart-items').classList.remove('hidden');
+                    document.getElementById('btn-continue').classList.remove('hidden');
+                    document.getElementById('btn-confirm').classList.add('hidden');
+                    document.getElementById('cli-tel').value = ''; document.getElementById('cli-nom').value = ''; document.getElementById('cli-dir').value = '';
+
+                    Swal.fire({icon: 'success', title: '¡Pedido Recibido!', text: 'Nos pondremos en contacto pronto.', confirmButtonColor: '#0a2351'});
+
+                } catch (e) { console.error(e); Swal.fire('Error', typeof e === 'string' ? e : 'Error de conexión', 'error'); }
+            }
+        };
+
+        window.shop = shop;
+        shop.init();
+    </script>
+</body>
+</html>
